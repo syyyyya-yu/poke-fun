@@ -1,5 +1,5 @@
 // Service Worker for 戳戳乐
-const CACHE = 'poke-fun-v1';
+const CACHE = 'poke-fun-v2';
 const ASSETS = ['/','/index.html','/manifest.json'];
 
 self.addEventListener('install', e => {
@@ -15,5 +15,18 @@ self.addEventListener('activate', e => {
 });
 
 self.addEventListener('fetch', e => {
-  e.respondWith(caches.match(e.request).then(cached => cached || fetch(e.request)));
+  // Network-first for HTML, cache-first for others
+  if (e.request.mode === 'navigate' || e.request.url.endsWith('/')) {
+    e.respondWith(
+      fetch(e.request)
+        .then(res => {
+          const clone = res.clone();
+          caches.open(CACHE).then(c => c.put(e.request, clone));
+          return res;
+        })
+        .catch(() => caches.match(e.request))
+    );
+  } else {
+    e.respondWith(caches.match(e.request).then(cached => cached || fetch(e.request)));
+  }
 });
