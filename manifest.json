@@ -1,7 +1,7 @@
 {
-  "name": "小睡少 · 戳戳乐",
+  "name": "小睡少",
   "short_name": "小睡少",
-  "description": "戳一戳、打瓦小游戏、回忆瓶——为小睡少做的互动小合集",
+  "description": "为小睡少做的互动小合集",
   "start_url": "/",
   "display": "standalone",
   "orientation": "portrait",
