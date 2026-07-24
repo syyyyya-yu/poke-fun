@@ -1,0 +1,841 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="戳戳乐">
+<meta name="theme-color" content="#0a0a14">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🐱</text></svg>">
+<link rel="apple-touch-icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🐱</text></svg>">
+<title>戳戳乐 · 小互动</title>
+<style>
+  :root {
+    --bg: #0a0a14;
+    --text: #e8e0d5;
+    --accent: #ff6b9d;
+    --accent2: #ffa94d;
+    --accent3: #748ffc;
+    --accent4: #51cf66;
+    --card-bg: rgba(255,255,255,0.03);
+    --card-border: rgba(255,255,255,0.08);
+  }
+
+  * { margin:0; padding:0; box-sizing:border-box; }
+
+  body {
+    font-family: 'PingFang SC', 'Noto Sans SC', 'Microsoft YaHei', sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh; min-height: 100dvh;
+    overflow-x: hidden;
+    -webkit-tap-highlight-color: transparent;
+    user-select: none;
+    -webkit-user-select: none;
+    touch-action: manipulation;
+  }
+
+  #app {
+    max-width: 420px;
+    margin: 0 auto;
+    min-height: 100vh; min-height: 100dvh;
+    display: flex;
+    flex-direction: column;
+    position: relative;
+    padding: env(safe-area-inset-top) 0 env(safe-area-inset-bottom) 0;
+  }
+
+  /* ── Particles Canvas ── */
+  #particles-canvas {
+    position: fixed; inset: 0; pointer-events: none; z-index: 0;
+  }
+
+  /* ── Top Bar ── */
+  .top-bar {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 1rem 1.2rem;
+    position: relative; z-index: 2;
+  }
+  .top-bar .title {
+    font-size: 0.9rem;
+    letter-spacing: 0.06em;
+    color: var(--text);
+  }
+  .top-bar .badge {
+    font-size: 0.65rem;
+    padding: 0.3rem 0.7rem;
+    border-radius: 20px;
+    background: rgba(255,107,157,0.15);
+    color: var(--accent);
+    letter-spacing: 0.05em;
+  }
+
+  /* ── Main Character Area ── */
+  #character-zone {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    position: relative;
+    z-index: 2;
+    min-height: 280px;
+  }
+  #character {
+    font-size: 5.5rem;
+    cursor: pointer;
+    transition: transform 0.15s ease;
+    position: relative;
+    animation: floatChar 3s ease-in-out infinite;
+    filter: drop-shadow(0 0 30px rgba(255,107,157,0.3));
+  }
+  #character:active {
+    transform: scale(0.85);
+  }
+  @keyframes floatChar {
+    0%,100% { transform: translateY(0); }
+    50% { transform: translateY(-10px); }
+  }
+  #character.bounce {
+    animation: bounceChar 0.5s ease;
+  }
+  @keyframes bounceChar {
+    0%,100% { transform: translateY(0) scale(1); }
+    30% { transform: translateY(-30px) scale(1.15); }
+    50% { transform: translateY(0) scale(0.9); }
+    70% { transform: translateY(-15px) scale(1.05); }
+  }
+  #character.spin {
+    animation: spinChar 0.6s ease;
+  }
+  @keyframes spinChar {
+    0% { transform: rotate(0deg) scale(1); }
+    50% { transform: rotate(180deg) scale(1.2); }
+    100% { transform: rotate(360deg) scale(1); }
+  }
+  #character.shake {
+    animation: shakeChar 0.4s ease;
+  }
+  @keyframes shakeChar {
+    0%,100% { transform: translateX(0); }
+    25% { transform: translateX(-8px); }
+    75% { transform: translateX(8px); }
+  }
+
+  /* Dialogue popup */
+  .dialogue-popup {
+    position: absolute;
+    background: rgba(30,30,50,0.95);
+    border: 1px solid rgba(255,255,255,0.15);
+    border-radius: 16px;
+    padding: 0.8rem 1.2rem;
+    font-size: 0.85rem;
+    max-width: 260px;
+    text-align: center;
+    pointer-events: none;
+    opacity: 0;
+    transform: translateY(10px) scale(0.9);
+    transition: all 0.3s ease;
+    z-index: 5;
+    letter-spacing: 0.04em;
+    line-height: 1.6;
+    backdrop-filter: blur(10px);
+    box-shadow: 0 8px 32px rgba(0,0,0,0.4);
+  }
+  .dialogue-popup.show {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+  .dialogue-popup::after {
+    content: '';
+    position: absolute;
+    bottom: -8px;
+    left: 50%;
+    transform: translateX(-50%);
+    width: 0; height: 0;
+    border-left: 8px solid transparent;
+    border-right: 8px solid transparent;
+    border-top: 8px solid rgba(30,30,50,0.95);
+  }
+
+  /* ── Emoji Burst ── */
+  .emoji-burst {
+    position: fixed;
+    pointer-events: none;
+    z-index: 10;
+    font-size: 2rem;
+    animation: burstPop 1s ease-out forwards;
+  }
+  @keyframes burstPop {
+    0% { opacity:1; transform: translate(0,0) scale(0.5); }
+    50% { opacity:1; transform: translate(var(--dx), var(--dy)) scale(1.3); }
+    100% { opacity:0; transform: translate(var(--dx2), var(--dy2)) scale(0.3); }
+  }
+
+  /* ── Bottom Tabs ── */
+  #tab-bar {
+    display: flex;
+    gap: 0.5rem;
+    padding: 0.8rem 1.2rem 1.2rem;
+    position: relative; z-index: 2;
+  }
+  .tab-btn {
+    flex: 1;
+    font-family: inherit;
+    font-size: 0.75rem;
+    letter-spacing: 0.04em;
+    color: var(--text);
+    background: var(--card-bg);
+    border: 1px solid var(--card-border);
+    padding: 0.65rem 0.3rem;
+    border-radius: 12px;
+    cursor: pointer;
+    transition: all 0.3s ease;
+    text-align: center;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .tab-btn .tab-icon { display: block; font-size: 1.4rem; margin-bottom: 0.2rem; }
+  .tab-btn:active { background: rgba(255,255,255,0.08); transform: scale(0.95); }
+  .tab-btn.active {
+    border-color: var(--accent);
+    background: rgba(255,107,157,0.1);
+  }
+
+  /* ── Mini Game: Valorant Shoot ── */
+  #shoot-game {
+    display: none;
+    position: fixed;
+    inset: 0;
+    background: rgba(0,0,0,0.92);
+    z-index: 20;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    cursor: crosshair;
+  }
+  #shoot-game.active { display: flex; }
+  #shoot-game .shoot-header {
+    position: absolute;
+    top: 2rem;
+    display: flex;
+    gap: 2rem;
+    font-size: 1rem;
+    letter-spacing: 0.05em;
+  }
+  #shoot-game .shoot-target {
+    position: absolute;
+    width: 60px; height: 60px;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 2rem;
+    cursor: pointer;
+    animation: targetAppear 0.2s ease;
+    transition: transform 0.05s;
+    pointer-events: auto;
+  }
+  @keyframes targetAppear {
+    from { transform: scale(0); }
+    to { transform: scale(1); }
+  }
+  .shoot-target:active { transform: scale(0.7); }
+  #shoot-game .close-btn {
+    position: absolute;
+    bottom: 3rem;
+    font-family: inherit;
+    font-size: 0.85rem;
+    color: var(--text);
+    background: rgba(255,255,255,0.08);
+    border: 1px solid rgba(255,255,255,0.15);
+    padding: 0.7rem 2rem;
+    border-radius: 100px;
+    cursor: pointer;
+    letter-spacing: 0.06em;
+  }
+
+  /* ── Memory Jar ── */
+  #memory-modal {
+    display: none;
+    position: fixed;
+    inset: 0;
+    background: rgba(0,0,0,0.9);
+    z-index: 20;
+    flex-direction: column;
+    align-items: center;
+    padding: 3rem 1.5rem;
+    overflow-y: auto;
+  }
+  #memory-modal.active { display: flex; }
+  #memory-modal h3 {
+    font-weight: 400;
+    letter-spacing: 0.08em;
+    margin-bottom: 1.5rem;
+    font-size: 1.1rem;
+  }
+  .memory-card {
+    background: var(--card-bg);
+    border: 1px solid var(--card-border);
+    border-radius: 12px;
+    padding: 1rem 1.2rem;
+    margin-bottom: 0.6rem;
+    width: 100%;
+    max-width: 340px;
+    font-size: 0.85rem;
+    line-height: 1.6;
+    letter-spacing: 0.03em;
+    animation: cardIn 0.4s ease both;
+  }
+  @keyframes cardIn {
+    from { opacity:0; transform: translateY(10px); }
+    to { opacity:1; transform: translateY(0); }
+  }
+  #memory-modal .close-btn {
+    font-family: inherit;
+    font-size: 0.85rem;
+    color: var(--text);
+    background: rgba(255,255,255,0.08);
+    border: 1px solid rgba(255,255,255,0.15);
+    padding: 0.7rem 2rem;
+    border-radius: 100px;
+    cursor: pointer;
+    letter-spacing: 0.06em;
+    margin-top: 1rem;
+  }
+
+  /* ── Swipe hint ── */
+  .swipe-hint {
+    font-size: 0.7rem;
+    color: rgba(255,255,255,0.3);
+    letter-spacing: 0.06em;
+    text-align: center;
+    margin-top: -1rem;
+    position: relative;
+    z-index: 2;
+    animation: hintFade 2s ease-in-out infinite;
+  }
+  @keyframes hintFade {
+    0%,100% { opacity: 0.2; }
+    50% { opacity: 0.5; }
+  }
+
+  /* ── Toast ── */
+  .toast {
+    position: fixed;
+    top: 2rem;
+    left: 50%;
+    transform: translateX(-50%);
+    background: rgba(255,107,157,0.2);
+    border: 1px solid rgba(255,107,157,0.3);
+    color: var(--accent);
+    padding: 0.5rem 1.2rem;
+    border-radius: 100px;
+    font-size: 0.75rem;
+    letter-spacing: 0.05em;
+    z-index: 30;
+    opacity: 0;
+    transition: opacity 0.3s;
+    pointer-events: none;
+  }
+  .toast.show { opacity: 1; }
+</style>
+</head>
+<body>
+
+<canvas id="particles-canvas"></canvas>
+
+<div id="app">
+  <!-- Top Bar -->
+  <div class="top-bar">
+    <span class="title">🕹️ 戳戳乐</span>
+    <span class="badge" id="tap-counter">戳了 0 下</span>
+  </div>
+
+  <!-- Character Zone -->
+  <div id="character-zone">
+    <div id="character">🐱</div>
+    <div class="dialogue-popup" id="dialogue"></div>
+  </div>
+  <div class="swipe-hint">👆 戳戳它 ｜ 👈👉 左右滑动 ｜ 长按有惊喜</div>
+
+  <!-- Tab Bar -->
+  <div id="tab-bar">
+    <button class="tab-btn active" data-tab="tap">
+      <span class="tab-icon">👆</span>戳戳乐
+    </button>
+    <button class="tab-btn" data-tab="shoot">
+      <span class="tab-icon">🎯</span>打瓦小游戏
+    </button>
+    <button class="tab-btn" data-tab="memory">
+      <span class="tab-icon">🏺</span>回忆瓶
+    </button>
+    <button class="tab-btn" data-tab="surprise">
+      <span class="tab-icon">🎁</span>惊喜
+    </button>
+  </div>
+</div>
+
+<!-- Shoot Game Modal -->
+<div id="shoot-game">
+  <div class="shoot-header">
+    <span>🎯 <span id="shoot-score">0</span></span>
+    <span>⏱️ <span id="shoot-timer">15</span>s</span>
+  </div>
+  <button class="close-btn" id="shoot-close">结束游戏</button>
+</div>
+
+<!-- Memory Modal -->
+<div id="memory-modal">
+  <h3>🏺 我们的回忆瓶</h3>
+  <div id="memory-list"></div>
+  <button class="close-btn" id="memory-close">盖上瓶子</button>
+</div>
+
+<!-- Toast -->
+<div class="toast" id="toast"></div>
+
+<script>
+// ═══════════════════════════════════════
+//  PARTICLE SYSTEM
+// ═══════════════════════════════════════
+const canvas = $('#particles-canvas');
+const ctx = canvas.getContext('2d');
+let particles = [];
+const PARTICLE_EMOJIS = ['💕','✨','💫','🌟','💖','🩷','💗','⭐','🌸','🎀'];
+
+function resizeCanvas() {
+  canvas.width = window.innerWidth;
+  canvas.height = window.innerHeight;
+}
+resizeCanvas();
+window.addEventListener('resize', resizeCanvas);
+
+class Particle {
+  constructor() {
+    this.reset();
+    this.y = Math.random() * canvas.height;
+  }
+  reset() {
+    this.x = Math.random() * canvas.width;
+    this.y = canvas.height + 20;
+    this.size = 8 + Math.random() * 14;
+    this.speed = 0.3 + Math.random() * 0.8;
+    this.wobble = Math.random() * Math.PI * 2;
+    this.wobbleSpeed = (Math.random() - 0.5) * 0.02;
+    this.emoji = PARTICLE_EMOJIS[Math.floor(Math.random() * PARTICLE_EMOJIS.length)];
+    this.opacity = 0.15 + Math.random() * 0.35;
+  }
+  update() {
+    this.y -= this.speed;
+    this.wobble += this.wobbleSpeed;
+    this.x += Math.sin(this.wobble) * 0.3;
+    if (this.y < -30) this.reset();
+  }
+  draw() {
+    ctx.font = this.size + 'px serif';
+    ctx.textAlign = 'center';
+    ctx.globalAlpha = this.opacity;
+    ctx.fillText(this.emoji, this.x, this.y);
+    ctx.globalAlpha = 1;
+  }
+}
+
+for (let i = 0; i < 30; i++) {
+  particles.push(new Particle());
+}
+
+function animate() {
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
+  particles.forEach(p => { p.update(); p.draw(); });
+  requestAnimationFrame(animate);
+}
+animate();
+
+// ═══════════════════════════════════════
+//  HELPERS
+// ═══════════════════════════════════════
+const $ = s => document.querySelector(s);
+const $$ = s => document.querySelectorAll(s);
+function rand(min, max) { return Math.floor(Math.random() * (max - min + 1)) + min; }
+function pick(arr) { return arr[Math.floor(Math.random() * arr.length)]; }
+function sleep(ms) { return new Promise(r => setTimeout(r, ms)); }
+
+// ═══════════════════════════════════════
+//  DIALOGUES
+// ═══════════════════════════════════════
+const DIALOGUES = {
+  tap: [
+    '哎呀，别戳了！\n……再戳一下嘛 👉👈',
+    '你戳我干嘛！\n去打瓦啊！',
+    '我在呢，一直在呢 🐱',
+    '哼，你手速这么快\n打瓦的时候怎么没见你这么猛',
+    '靠山来啦！\n……靠山说的不是你，是我 🫣',
+    '好帅呀～\n（不对，这台词不该我说）',
+    '五排吗？五排吗？\n五排吗？五排吗？五排吗？',
+    '你残局一打三那次\n我其实在屏幕这边偷偷鼓掌了',
+    '今天有想我吗？\n不用回答，我知道答案 🙈',
+    '你知道吗，\n抖音上滑到你的视频那天，\n我本来都要划走了。\n还好没有。',
+    '别闹～\n……好吧再闹一会儿',
+    '你是我见过最靠谱的队友\n不开玩笑 🎮',
+    '有些话我不会说，\n但是你戳我的时候，\n我心里是开心的。',
+    '你今天打瓦了吗？\n没有的话……去打！我要看你秀！',
+    '靠山大人，\n今天也要带我飞哦 🛩️',
+  ],
+  longpress: [
+    '……你手不累吗？\n好吧，再让你按一会儿 💕',
+    '能量充能中……\n█████░░░ 70%\n快充满了！别松手！',
+    '叮！你解锁了隐藏对话！\n奖励：一个微笑 😊',
+    '其实我一直在想，\n如果没有抖音上那条视频，\n我们现在会是什么样？\n\n……算了，不想了。\n现在这样就很好。',
+    '偷偷告诉你一个秘密：\n你是我最喜欢的队友。\n不是五排里，是人生里。',
+  ],
+  swipe: [
+    '哎哎哎别扒拉我！',
+    '左左右右？\n你在打格斗游戏吗 🎮',
+    '你划拉我的样子\n让我想起你拉枪的时候\n……挺帅的',
+    '好了好了，我转了一圈了\n头有点晕 😵',
+  ],
+  surprise: [
+    '🎁 恭喜你发现了一个彩蛋！\n\n你知道吗？\n这个游戏里的每一句话，\n都是为你写的。',
+    '💌 今日悄悄话：\n\n有人可以陪你打游戏，\n有人可以陪你聊天，\n但能同时做到这两件事的，\n只有你。',
+    '🌟 幸运签语：\n\n今天会有好事发生。\n（如果还没发生，那就是还没过完今天）',
+  ],
+};
+
+// ═══════════════════════════════════════
+//  GAME STATE
+// ═══════════════════════════════════════
+const state = {
+  tapCount: 0,
+  currentTab: 'tap',
+  characterEmojis: ['🐱','🐶','🐰','🦊','🐼','🐨','🐯','🦁','🐸','🐙'],
+  charIndex: 0,
+  isPlaying: false,
+};
+
+// Load from localStorage
+try {
+  const saved = JSON.parse(localStorage.getItem('mini-game-state'));
+  if (saved) {
+    state.tapCount = saved.tapCount || 0;
+    state.charIndex = saved.charIndex || 0;
+  }
+} catch(e) {}
+
+function save() {
+  try {
+    localStorage.setItem('mini-game-state', JSON.stringify({
+      tapCount: state.tapCount,
+      charIndex: state.charIndex,
+    }));
+  } catch(e) {}
+}
+
+// ═══════════════════════════════════════
+//  CHARACTER INTERACTIONS
+// ═══════════════════════════════════════
+const character = $('#character');
+const dialogue = $('#dialogue');
+const tapCounter = $('#tap-counter');
+let dialogueTimer = null;
+
+character.addEventListener('click', (e) => {
+  e.stopPropagation();
+  state.tapCount++;
+  tapCounter.textContent = '戳了 ' + state.tapCount + ' 下';
+  save();
+
+  // Random animation
+  const anims = ['bounce', 'bounce', 'spin', 'shake'];
+  const anim = pick(anims);
+  character.classList.remove('bounce','spin','shake');
+  void character.offsetWidth;
+  character.classList.add(anim);
+
+  // Show dialogue
+  showDialogue(pick(DIALOGUES.tap));
+
+  // Emoji burst
+  burstEmojis(e.clientX, e.clientY, 5);
+
+  // Change character every 15 taps
+  if (state.tapCount % 15 === 0) {
+    state.charIndex = (state.charIndex + 1) % state.characterEmojis.length;
+    character.textContent = state.characterEmojis[state.charIndex];
+    save();
+  }
+});
+
+// Long press
+let longPressTimer;
+character.addEventListener('pointerdown', (e) => {
+  longPressTimer = setTimeout(() => {
+    character.classList.remove('bounce','spin','shake');
+    void character.offsetWidth;
+    character.classList.add('spin');
+    showDialogue(pick(DIALOGUES.longpress));
+    burstEmojis(e.clientX, e.clientY, 8);
+  }, 800);
+});
+character.addEventListener('pointerup', () => clearTimeout(longPressTimer));
+character.addEventListener('pointerleave', () => clearTimeout(longPressTimer));
+
+// Swipe
+let swipeStartX = 0;
+character.addEventListener('touchstart', (e) => {
+  swipeStartX = e.touches[0].clientX;
+});
+character.addEventListener('touchend', (e) => {
+  const dx = e.changedTouches[0].clientX - swipeStartX;
+  if (Math.abs(dx) > 50) {
+    character.classList.remove('bounce','spin','shake');
+    void character.offsetWidth;
+    character.classList.add('shake');
+    showDialogue(pick(DIALOGUES.swipe));
+    burstEmojis(e.changedTouches[0].clientX, e.changedTouches[0].clientY, 4);
+  }
+});
+
+function showDialogue(text) {
+  clearTimeout(dialogueTimer);
+  dialogue.textContent = text;
+  dialogue.classList.add('show');
+  // Position above character
+  const charRect = character.getBoundingClientRect();
+  dialogue.style.top = (charRect.top - dialogue.offsetHeight - 20) + 'px';
+  dialogue.style.left = (charRect.left + charRect.width/2) + 'px';
+  dialogue.style.transform = 'translate(-50%, 0)';
+
+  dialogueTimer = setTimeout(() => {
+    dialogue.classList.remove('show');
+  }, 3000);
+}
+
+// Update dialogue position on scroll/resize
+window.addEventListener('resize', () => {
+  if (dialogue.classList.contains('show')) {
+    const charRect = character.getBoundingClientRect();
+    dialogue.style.top = (charRect.top - dialogue.offsetHeight - 20) + 'px';
+    dialogue.style.left = (charRect.left + charRect.width/2) + 'px';
+  }
+});
+
+// ═══════════════════════════════════════
+//  EMOJI BURST
+// ═══════════════════════════════════════
+const BURST_EMOJIS = ['💕','❤️','✨','💫','🌟','💖','🩷','🎀','💝','🔥','⚡','🎯','🏆','💎','🌸'];
+
+function burstEmojis(x, y, count) {
+  for (let i = 0; i < count; i++) {
+    const el = document.createElement('div');
+    el.className = 'emoji-burst';
+    el.textContent = pick(BURST_EMOJIS);
+    el.style.left = x + 'px';
+    el.style.top = y + 'px';
+    el.style.setProperty('--dx', (rand(-40,40)) + 'px');
+    el.style.setProperty('--dy', (rand(-80,-20)) + 'px');
+    el.style.setProperty('--dx2', (rand(-60,60)) + 'px');
+    el.style.setProperty('--dy2', (rand(-120,-60)) + 'px');
+    el.style.animationDuration = (0.6 + Math.random() * 0.6) + 's';
+    document.body.appendChild(el);
+    setTimeout(() => el.remove(), 1500);
+  }
+}
+
+// ═══════════════════════════════════════
+//  TABS
+// ═══════════════════════════════════════
+$$('.tab-btn').forEach(btn => {
+  btn.addEventListener('click', () => {
+    const tab = btn.dataset.tab;
+
+    if (tab === 'shoot') {
+      startShootGame();
+      return;
+    }
+    if (tab === 'memory') {
+      showMemoryJar();
+      return;
+    }
+    if (tab === 'surprise') {
+      showDialogue(pick(DIALOGUES.surprise));
+      burstEmojis(window.innerWidth/2, window.innerHeight/2, 12);
+      character.classList.remove('bounce','spin','shake');
+      void character.offsetWidth;
+      character.classList.add('spin');
+      return;
+    }
+
+    // Update active tab
+    $$('.tab-btn').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    state.currentTab = tab;
+  });
+});
+
+// ═══════════════════════════════════════
+//  SHOOT GAME (Valorant Mini)
+// ═══════════════════════════════════════
+let shootScore = 0;
+let shootTimer = 15;
+let shootInterval = null;
+let targetInterval = null;
+
+function startShootGame() {
+  shootScore = 0;
+  shootTimer = 15;
+  $('#shoot-score').textContent = '0';
+  $('#shoot-timer').textContent = '15';
+  $('#shoot-game').classList.add('active');
+
+  // Spawn targets
+  spawnShootTarget();
+  targetInterval = setInterval(spawnShootTarget, 900);
+
+  // Countdown
+  shootInterval = setInterval(() => {
+    shootTimer--;
+    $('#shoot-timer').textContent = shootTimer;
+    if (shootTimer <= 0) {
+      endShootGame();
+    }
+  }, 1000);
+}
+
+function spawnShootTarget() {
+  const existing = $$('.shoot-target');
+  if (existing.length >= 4) return;
+
+  const target = document.createElement('div');
+  target.className = 'shoot-target';
+  target.textContent = pick(['🎯','💣','👾','🔥','⚡','💀','🎮','🕹️']);
+  target.style.left = rand(40, window.innerWidth - 100) + 'px';
+  target.style.top = rand(100, window.innerHeight - 200) + 'px';
+  target.style.background = pick([
+    'rgba(255,107,157,0.2)',
+    'rgba(116,143,252,0.2)',
+    'rgba(81,207,102,0.2)',
+    'rgba(255,169,77,0.2)',
+  ]);
+  target.style.border = '2px solid ' + pick([
+    'rgba(255,107,157,0.5)',
+    'rgba(116,143,252,0.5)',
+    'rgba(81,207,102,0.5)',
+    'rgba(255,169,77,0.5)',
+  ]);
+
+  target.addEventListener('pointerdown', (e) => {
+    e.stopPropagation();
+    shootScore++;
+    $('#shoot-score').textContent = shootScore;
+    burstEmojis(e.clientX, e.clientY, 3);
+    target.remove();
+  });
+
+  $('#shoot-game').appendChild(target);
+
+  // Auto-remove after 2.5s
+  setTimeout(() => {
+    if (target.parentNode) target.remove();
+  }, 2500);
+}
+
+function endShootGame() {
+  clearInterval(shootInterval);
+  clearInterval(targetInterval);
+  $$('.shoot-target').forEach(t => t.remove());
+  $('#shoot-game').classList.remove('active');
+
+  // Show result toast
+  const messages = [
+    '🎯 打中了 ' + shootScore + ' 个！枪法不错！',
+    '⚡ 反应很快嘛，打了 ' + shootScore + ' 个',
+    '🔥 ' + shootScore + ' 个！你就是靠山本山！',
+  ];
+  showToast(pick(messages) + '\n' + (shootScore >= 10 ? '她说：好帅呀～～' : '她说：再来一局？'));
+
+  state.tapCount += shootScore;
+  tapCounter.textContent = '戳了 ' + state.tapCount + ' 下';
+  save();
+}
+
+$('#shoot-close').addEventListener('click', endShootGame);
+
+// ═══════════════════════════════════════
+//  MEMORY JAR
+// ═══════════════════════════════════════
+const MEMORIES = [
+  { emoji: '📱', text: '那天在抖音刷到你的视频，滑到评论区，看到了她的留言。一切从这里开始。' },
+  { emoji: '🎮', text: '第一次一起打瓦，她的声音从耳机里传过来。她说："大佬带带我！"然后笑得很开心。' },
+  { emoji: '🏆', text: '第一次残局一打三赢了，她在语音里尖叫了十秒钟。你说"淡定淡定"，其实心里乐开了花。' },
+  { emoji: '🌙', text: '第一次聊到凌晨，手机烫得像个暖手宝。她说"跟你聊天好开心"，你截了屏，现在还留着。' },
+  { emoji: '👥', text: '你们的第一次五排，她喊来了三个朋友，然后得意地说："这是我找的靠山，厉害吧？"' },
+  { emoji: '💪', text: '她对队友说："有他在我就不慌。"你听到这句话，觉得打一万局都值得。' },
+  { emoji: '😤', text: '有一次你失误了，路人队友在喷你。她直接开麦："你行你上啊！"那是第一次有人替你出头。' },
+  { emoji: '🎵', text: '她分享给你的第一首歌。你说好听，她说"那以后我分享的歌你都要听"。你说好。' },
+  { emoji: '😂', text: '她学你说话的样子被你发现了。她说"我没有！"但笑到说不下去。' },
+  { emoji: '🐱', text: '她说以后要养一只猫，你要养一只狗。然后她想了想说："那养两只吧，不打架就好。"' },
+  { emoji: '🌟', text: '她说你是她遇到过最好的队友。你说"只是队友吗？"她没回答，但语音里安静了三秒。' },
+  { emoji: '💌', text: '抖音那条视频你还留着。有时候你会翻回去看评论区，看那条让你们相遇的留言。' },
+];
+
+function showMemoryJar() {
+  $('#memory-modal').classList.add('active');
+  const list = $('#memory-list');
+  list.innerHTML = '';
+  // Shuffle and show 6 random memories
+  const shuffled = [...MEMORIES].sort(() => Math.random() - 0.5).slice(0, 6);
+  shuffled.forEach((m, i) => {
+    const card = document.createElement('div');
+    card.className = 'memory-card';
+    card.style.animationDelay = (i * 0.08) + 's';
+    card.innerHTML = '<span style="font-size:1.5rem;display:block;margin-bottom:0.4rem">' + m.emoji + '</span>' + m.text;
+    list.appendChild(card);
+  });
+}
+
+$('#memory-close').addEventListener('click', () => {
+  $('#memory-modal').classList.remove('active');
+});
+
+// ═══════════════════════════════════════
+//  TOAST
+// ═══════════════════════════════════════
+let toastTimer;
+function showToast(msg) {
+  clearTimeout(toastTimer);
+  const toast = $('#toast');
+  toast.textContent = msg;
+  toast.classList.add('show');
+  toastTimer = setTimeout(() => toast.classList.remove('show'), 2500);
+}
+
+// ═══════════════════════════════════════
+//  INIT
+// ═══════════════════════════════════════
+character.textContent = state.characterEmojis[state.charIndex];
+tapCounter.textContent = '戳了 ' + state.tapCount + ' 下';
+
+// Surprise: special dialogues at certain tap counts
+const origClick = character.onclick;
+setInterval(() => {
+  if (state.tapCount > 0 && state.tapCount % 50 === 0) {
+    showToast('🎉 你已经戳了 ' + state.tapCount + ' 下了！解锁新角色～');
+  }
+}, 2000);
+
+// PWA
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('sw.js').catch(() => {});
+  });
+}
+
+// Save periodically
+setInterval(save, 10000);
+</script>
+</body>
+</html>
