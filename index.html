@@ -440,6 +440,15 @@
 
 <script>
 // ═══════════════════════════════════════
+//  HELPERS (must be first!)
+// ═══════════════════════════════════════
+const $ = s => document.querySelector(s);
+const $$ = s => document.querySelectorAll(s);
+function rand(min, max) { return Math.floor(Math.random() * (max - min + 1)) + min; }
+function pick(arr) { return arr[Math.floor(Math.random() * arr.length)]; }
+function sleep(ms) { return new Promise(r => setTimeout(r, ms)); }
+
+// ═══════════════════════════════════════
 //  PARTICLE SYSTEM
 // ═══════════════════════════════════════
 const canvas = $('#particles-canvas');
@@ -494,15 +503,6 @@ function animate() {
   requestAnimationFrame(animate);
 }
 animate();
-
-// ═══════════════════════════════════════
-//  HELPERS
-// ═══════════════════════════════════════
-const $ = s => document.querySelector(s);
-const $$ = s => document.querySelectorAll(s);
-function rand(min, max) { return Math.floor(Math.random() * (max - min + 1)) + min; }
-function pick(arr) { return arr[Math.floor(Math.random() * arr.length)]; }
-function sleep(ms) { return new Promise(r => setTimeout(r, ms)); }
 
 // ═══════════════════════════════════════
 //  DIALOGUES
