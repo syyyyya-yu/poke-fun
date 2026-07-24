@@ -763,13 +763,21 @@ function spawnShootTarget() {
     'rgba(255,169,77,0.5)',
   ]);
 
-  target.addEventListener('pointerdown', (e) => {
+  let hit = false;
+  const doHit = (e) => {
+    if (hit) return;
+    hit = true;
     e.stopPropagation();
+    e.preventDefault();
     shootScore++;
     $('#shoot-score').textContent = shootScore;
-    burstEmojis(e.clientX, e.clientY, 3);
+    const cx = e.clientX || (e.touches && e.touches[0].clientX) || 0;
+    const cy = e.clientY || (e.touches && e.touches[0].clientY) || 0;
+    burstEmojis(cx, cy, 3);
     target.remove();
-  });
+  };
+  target.addEventListener('pointerdown', doHit);
+  target.addEventListener('touchstart', doHit, {passive: false});
 
   $('#shoot-game').appendChild(target);
 
