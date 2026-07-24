@@ -363,6 +363,129 @@
     50% { opacity: 0.5; }
   }
 
+  /* ── Modals (shared) ── */
+  .modal-header {
+    text-align: center;
+    margin-bottom: 1.2rem;
+  }
+  .modal-header h3 {
+    font-weight: 400;
+    font-size: 1.1rem;
+    letter-spacing: 0.06em;
+    margin-bottom: 0.3rem;
+  }
+  .modal-sub {
+    font-size: 0.7rem;
+    color: var(--text-dim);
+    letter-spacing: 0.04em;
+  }
+
+  /* ── Scratch Card ── */
+  #scratch-modal {
+    display: none;
+    position: fixed;
+    inset: 0;
+    background: rgba(8,6,18,0.95);
+    z-index: 20;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 2rem 1rem;
+  }
+  #scratch-modal.active { display: flex; }
+  #scratch-container {
+    position: relative;
+    width: 280px; height: 200px;
+    border-radius: 16px;
+    overflow: hidden;
+    box-shadow: 0 8px 40px rgba(160,120,220,0.2);
+  }
+  #scratch-canvas {
+    position: absolute;
+    inset: 0;
+    z-index: 2;
+    touch-action: none;
+  }
+  #scratch-reveal {
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(135deg, #1a1030 0%, #1c1238 50%, #1a1030 100%);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    padding: 2rem;
+    font-size: 0.9rem;
+    letter-spacing: 0.04em;
+    line-height: 1.8;
+    color: var(--text);
+    border: 2px solid rgba(196,160,255,0.3);
+    border-radius: 16px;
+    z-index: 1;
+  }
+
+  /* ── Memory Match ── */
+  #match-modal {
+    display: none;
+    position: fixed;
+    inset: 0;
+    background: rgba(8,6,18,0.95);
+    z-index: 20;
+    flex-direction: column;
+    align-items: center;
+    padding: 2rem 0.8rem;
+    overflow-y: auto;
+  }
+  #match-modal.active { display: flex; }
+  #match-grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 8px;
+    width: 100%;
+    max-width: 340px;
+    padding: 0 0.5rem;
+  }
+  .match-card {
+    aspect-ratio: 1;
+    border-radius: 12px;
+    cursor: pointer;
+    font-size: 2rem;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: transform 0.3s ease, background 0.3s ease;
+    position: relative;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .match-card.covered {
+    background: linear-gradient(135deg, rgba(180,140,240,0.15), rgba(160,120,220,0.1));
+    border: 2px solid rgba(180,140,240,0.25);
+    transform: rotateY(0deg);
+  }
+  .match-card.covered::after {
+    content: '🌙';
+    font-size: 1.5rem;
+    opacity: 0.5;
+  }
+  .match-card.open {
+    background: rgba(30,20,55,0.9);
+    border: 2px solid rgba(196,160,255,0.5);
+    box-shadow: 0 0 20px rgba(160,120,220,0.2);
+  }
+  .match-card.matched {
+    background: rgba(100,200,120,0.1);
+    border: 2px solid rgba(100,200,120,0.3);
+    pointer-events: none;
+    opacity: 0.7;
+  }
+  .match-card.matched::after {
+    content: '✓';
+    position: absolute;
+    font-size: 1rem;
+    bottom: 4px; right: 8px;
+    color: rgba(100,200,120,0.7);
+  }
+
   /* ── Toast ── */
   .toast {
     position: fixed;
@@ -408,13 +531,13 @@
       <span class="tab-icon">👆</span>戳戳乐
     </button>
     <button class="tab-btn" data-tab="shoot">
-      <span class="tab-icon">🎯</span>打瓦小游戏
+      <span class="tab-icon">🎯</span>打瓦挑战
     </button>
-    <button class="tab-btn" data-tab="memory">
-      <span class="tab-icon">🏺</span>回忆瓶
+    <button class="tab-btn" data-tab="scratch">
+      <span class="tab-icon">💜</span>刮刮乐
     </button>
-    <button class="tab-btn" data-tab="surprise">
-      <span class="tab-icon">🎁</span>惊喜
+    <button class="tab-btn" data-tab="match">
+      <span class="tab-icon">🃏</span>翻牌记忆
     </button>
   </div>
 </div>
@@ -428,11 +551,27 @@
   <button class="close-btn" id="shoot-close">结束游戏</button>
 </div>
 
-<!-- Memory Modal -->
-<div id="memory-modal">
-  <h3>🏺 我们的回忆瓶</h3>
-  <div id="memory-list"></div>
-  <button class="close-btn" id="memory-close">盖上瓶子</button>
+<!-- Scratch Card Modal -->
+<div id="scratch-modal">
+  <div class="modal-header">
+    <h3>💜 刮开有惊喜</h3>
+    <p class="modal-sub">用手指轻轻刮开涂层</p>
+  </div>
+  <div id="scratch-container">
+    <canvas id="scratch-canvas"></canvas>
+    <div id="scratch-reveal"></div>
+  </div>
+  <button class="close-btn" id="scratch-close">换一张</button>
+</div>
+
+<!-- Memory Match Modal -->
+<div id="match-modal">
+  <div class="modal-header">
+    <h3>🃏 翻牌记忆</h3>
+    <p class="modal-sub">找出所有配对 · 步数：<span id="match-moves">0</span></p>
+  </div>
+  <div id="match-grid"></div>
+  <button class="close-btn" id="match-close">重新洗牌</button>
 </div>
 
 <!-- Toast -->
@@ -747,24 +886,11 @@ $$('.tab-btn').forEach(btn => {
   btn.addEventListener('click', () => {
     const tab = btn.dataset.tab;
 
-    if (tab === 'shoot') {
-      startShootGame();
-      return;
-    }
-    if (tab === 'memory') {
-      showMemoryJar();
-      return;
-    }
-    if (tab === 'surprise') {
-      showDialogue(pick(DIALOGUES.surprise));
-      burstEmojis(window.innerWidth/2, window.innerHeight/2, 12);
-      character.classList.remove('bounce','spin','shake');
-      void character.offsetWidth;
-      character.classList.add('spin');
-      return;
-    }
+    if (tab === 'shoot') { startShootGame(); return; }
+    if (tab === 'scratch') { startScratchGame(); return; }
+    if (tab === 'match') { startMatchGame(); return; }
 
-    // Update active tab
+    // Default: update active tab for 戳戳乐
     $$('.tab-btn').forEach(b => b.classList.remove('active'));
     btn.classList.add('active');
     state.currentTab = tab;
@@ -868,40 +994,188 @@ function endShootGame() {
 $('#shoot-close').addEventListener('click', endShootGame);
 
 // ═══════════════════════════════════════
-//  MEMORY JAR
+//  SCRATCH CARD GAME
 // ═══════════════════════════════════════
-const MEMORIES = [
-  { emoji: '📱', text: '那天在抖音发了"找个人打瓦"，小睡少在评论区留了言。你私信了她，一切从这里开始。' },
-  { emoji: '🎮', text: '第一次和小睡少打瓦，她的声音从耳机里传过来。她说"大佬带带我！"然后笑得很开心。' },
-  { emoji: '🏆', text: '第一次残局一打三赢了，小睡少在语音里尖叫了十秒钟。你说"淡定淡定"，其实心里乐开了花。' },
-  { emoji: '🌙', text: '第一次聊到凌晨，手机烫得像个暖手宝。小睡少说"跟你聊天好开心"，你截了屏，现在还留着。' },
-  { emoji: '👥', text: '你们的第一次五排，小睡少喊来了三个朋友，然后得意地说："这是我找的靠山，厉害吧？"' },
-  { emoji: '💪', text: '小睡少对队友说："有他在我就不慌。"你听到这句话，觉得打一万局都值得。' },
-  { emoji: '😤', text: '有一次你失误了，路人队友在喷你。小睡少直接开麦："你行你上啊！"那是第一次有人替你出头。' },
-  { emoji: '🎵', text: '小睡少分享给你的第一首歌。你说好听，她说"那以后我分享的歌你都要听"。你说好。' },
-  { emoji: '😂', text: '小睡少学你说话的样子被你发现了。她说"我没有！"但笑到说不下去。' },
-  { emoji: '🐱', text: '小睡少说以后要养一只猫，你说要养一只狗。然后她想了想说："那养两只吧，不打架就好。"' },
-  { emoji: '🌟', text: '小睡少说你是她遇到过最好的队友。你说"只是队友吗？"她没回答，但语音里安静了三秒。' },
-  { emoji: '💌', text: '抖音那条视频你还留着。有时候你会翻回去看评论区，看小睡少那条让你们相遇的留言。' },
+const SCRATCH_MESSAGES = [
+  '💜\n小睡少说：\n你是她的靠山',
+  '🌟\n小睡少最开心的时刻：\n你残局一打三那天',
+  '🎮\n小睡少想跟你说：\n再来亿把五排！',
+  '💌\n小睡少偷偷觉得\n你拉枪的样子很帅',
+  '🌙\n小睡少最怀念的：\n聊到凌晨三点的夜晚',
+  '✨\n小睡少说：\n谢谢你从抖音找到她',
+  '🩷\n今天小睡少\n比昨天更喜欢你',
+  '🔮\n小睡少预言：\n你会永远是她的靠山',
+  '🎯\n小睡少认证：\n你是她带过最靠谱的队友',
+  '💝\n小睡少想让你知道：\n有你就不慌',
 ];
 
-function showMemoryJar() {
-  $('#memory-modal').classList.add('active');
-  const list = $('#memory-list');
-  list.innerHTML = '';
-  // Shuffle and show 6 random memories
-  const shuffled = [...MEMORIES].sort(() => Math.random() - 0.5).slice(0, 6);
-  shuffled.forEach((m, i) => {
-    const card = document.createElement('div');
-    card.className = 'memory-card';
-    card.style.animationDelay = (i * 0.08) + 's';
-    card.innerHTML = '<span style="font-size:1.5rem;display:block;margin-bottom:0.4rem">' + m.emoji + '</span>' + m.text;
-    list.appendChild(card);
+function startScratchGame() {
+  const modal = $('#scratch-modal');
+  const canvas = $('#scratch-canvas');
+  const reveal = $('#scratch-reveal');
+  const container = $('#scratch-container');
+
+  reveal.textContent = pick(SCRATCH_MESSAGES);
+  modal.classList.add('active');
+
+  // Setup canvas
+  const rect = container.getBoundingClientRect();
+  canvas.width = rect.width;
+  canvas.height = rect.height;
+  const ctx = canvas.getContext('2d');
+
+  // Draw scratch coating (dark purple gradient)
+  const grad = ctx.createLinearGradient(0, 0, canvas.width, canvas.height);
+  grad.addColorStop(0, '#2a1850');
+  grad.addColorStop(0.5, '#3d2870');
+  grad.addColorStop(1, '#2a1850');
+  ctx.fillStyle = grad;
+  ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+  // Add decorative pattern
+  ctx.fillStyle = 'rgba(255,255,255,0.03)';
+  for (let i = 0; i < 20; i++) {
+    ctx.beginPath();
+    ctx.arc(Math.random() * canvas.width, Math.random() * canvas.height, rand(10, 30), 0, Math.PI * 2);
+    ctx.fill();
+  }
+  ctx.fillStyle = 'rgba(255,255,255,0.06)';
+  ctx.font = '12px sans-serif';
+  ctx.textAlign = 'center';
+  ctx.fillText('💜 刮开这里 💜', canvas.width / 2, canvas.height / 2);
+
+  let isScratching = false;
+  let scratchedPixels = 0;
+  const totalPixels = canvas.width * canvas.height;
+
+  function getPos(e) {
+    const r = canvas.getBoundingClientRect();
+    const cx = (e.clientX || (e.touches && e.touches[0].clientX)) - r.left;
+    const cy = (e.clientY || (e.touches && e.touches[0].clientY)) - r.top;
+    return { x: cx * (canvas.width / r.width), y: cy * (canvas.height / r.height) };
+  }
+
+  function scratch(e) {
+    e.preventDefault();
+    const pos = getPos(e);
+    ctx.globalCompositeOperation = 'destination-out';
+    ctx.beginPath();
+    ctx.arc(pos.x, pos.y, 24, 0, Math.PI * 2);
+    ctx.fill();
+    scratchedPixels += 1800; // approximate area of circle
+
+    if (scratchedPixels > totalPixels * 0.4) {
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      isScratching = false;
+    }
+  }
+
+  canvas.addEventListener('pointerdown', (e) => { isScratching = true; scratch(e); });
+  canvas.addEventListener('pointermove', (e) => { if (isScratching) scratch(e); });
+  canvas.addEventListener('pointerup', () => { isScratching = false; });
+  canvas.addEventListener('pointerleave', () => { isScratching = false; });
+  canvas.addEventListener('touchstart', (e) => { e.preventDefault(); isScratching = true; scratch(e); }, {passive: false});
+  canvas.addEventListener('touchmove', (e) => { e.preventDefault(); if (isScratching) scratch(e); }, {passive: false});
+  canvas.addEventListener('touchend', () => { isScratching = false; });
+}
+
+$('#scratch-close').addEventListener('click', () => {
+  $('#scratch-modal').classList.remove('active');
+});
+
+// ═══════════════════════════════════════
+//  MEMORY MATCH GAME
+// ═══════════════════════════════════════
+const MATCH_PAIRS = [
+  { emoji: '🎮', label: '瓦罗兰特' },
+  { emoji: '📱', label: '抖音' },
+  { emoji: '🌙', label: '深夜' },
+  { emoji: '💜', label: '小睡少' },
+  { emoji: '🎯', label: '靠山' },
+  { emoji: '👥', label: '五排' },
+];
+
+function startMatchGame() {
+  const modal = $('#match-modal');
+  const grid = $('#match-grid');
+  modal.classList.add('active');
+
+  let moves = 0;
+  let openCards = [];
+  let matchedCount = 0;
+  let locked = false;
+  $('#match-moves').textContent = '0';
+
+  // Create cards
+  const cards = [...MATCH_PAIRS, ...MATCH_PAIRS].map((item, i) => ({
+    ...item, id: i, matched: false, open: false
+  }));
+  // Shuffle
+  for (let i = cards.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [cards[i], cards[j]] = [cards[j], cards[i]];
+  }
+
+  grid.innerHTML = '';
+  cards.forEach((card) => {
+    const el = document.createElement('div');
+    el.className = 'match-card covered';
+    el.dataset.id = card.id;
+    el.addEventListener('click', () => {
+      if (locked || card.open || card.matched) return;
+      if (openCards.length >= 2) return;
+
+      card.open = true;
+      el.classList.remove('covered');
+      el.classList.add('open');
+      el.textContent = card.emoji;
+      openCards.push({ card, el });
+
+      if (openCards.length === 2) {
+        moves++;
+        $('#match-moves').textContent = moves;
+        locked = true;
+
+        const [a, b] = openCards;
+        if (a.card.emoji === b.card.emoji) {
+          // Match!
+          a.card.matched = true;
+          b.card.matched = true;
+          a.el.classList.add('matched');
+          b.el.classList.add('matched');
+          matchedCount++;
+          openCards = [];
+          locked = false;
+
+          if (matchedCount === MATCH_PAIRS.length) {
+            setTimeout(() => {
+              showToast('🎉 全部配对成功！小睡少说你好厉害，只用了 ' + moves + ' 步！');
+            }, 400);
+          }
+        } else {
+          // No match - flip back
+          setTimeout(() => {
+            a.card.open = false;
+            b.card.open = false;
+            a.el.classList.remove('open');
+            a.el.classList.add('covered');
+            a.el.textContent = '';
+            b.el.classList.remove('open');
+            b.el.classList.add('covered');
+            b.el.textContent = '';
+            openCards = [];
+            locked = false;
+          }, 700);
+        }
+      }
+    });
+    grid.appendChild(el);
   });
 }
 
-$('#memory-close').addEventListener('click', () => {
-  $('#memory-modal').classList.remove('active');
+$('#match-close').addEventListener('click', () => {
+  $('#match-modal').classList.remove('active');
+  startMatchGame(); // reshuffle
 });
 
 // ═══════════════════════════════════════
@@ -922,8 +1196,7 @@ function showToast(msg) {
 character.textContent = state.characterEmojis[state.charIndex];
 tapCounter.textContent = '戳了 ' + state.tapCount + ' 下';
 
-// Surprise: special dialogues at certain tap counts
-const origClick = character.onclick;
+// Milestone toasts
 setInterval(() => {
   if (state.tapCount > 0 && state.tapCount % 50 === 0) {
     showToast('🎉 你已经戳了 ' + state.tapCount + ' 下了！解锁新角色～');
