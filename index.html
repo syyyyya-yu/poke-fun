@@ -541,63 +541,99 @@ const character = $('#character');
 const dialogue = $('#dialogue');
 const tapCounter = $('#tap-counter');
 let dialogueTimer = null;
+let isMobile = 'ontouchstart' in window;
 
-character.addEventListener('click', (e) => {
-  e.stopPropagation();
+// Unified touch state
+let touchStartTime = 0;
+let touchStartX = 0;
+let touchStartY = 0;
+let longPressTimer = null;
+let longPressFired = false;
+
+function handleTap(clientX, clientY) {
   state.tapCount++;
   tapCounter.textContent = '戳了 ' + state.tapCount + ' 下';
   save();
 
-  // Random animation
   const anims = ['bounce', 'bounce', 'spin', 'shake'];
   const anim = pick(anims);
   character.classList.remove('bounce','spin','shake');
   void character.offsetWidth;
   character.classList.add(anim);
 
-  // Show dialogue
   showDialogue(pick(DIALOGUES.tap));
+  burstEmojis(clientX, clientY, 5);
 
-  // Emoji burst
-  burstEmojis(e.clientX, e.clientY, 5);
-
-  // Change character every 15 taps
   if (state.tapCount % 15 === 0) {
     state.charIndex = (state.charIndex + 1) % state.characterEmojis.length;
     character.textContent = state.characterEmojis[state.charIndex];
     save();
   }
-});
+}
 
-// Long press
-let longPressTimer;
-character.addEventListener('pointerdown', (e) => {
-  longPressTimer = setTimeout(() => {
-    character.classList.remove('bounce','spin','shake');
-    void character.offsetWidth;
-    character.classList.add('spin');
-    showDialogue(pick(DIALOGUES.longpress));
-    burstEmojis(e.clientX, e.clientY, 8);
-  }, 800);
-});
-character.addEventListener('pointerup', () => clearTimeout(longPressTimer));
-character.addEventListener('pointerleave', () => clearTimeout(longPressTimer));
+if (isMobile) {
+  // ── Mobile: touch-only (no pointer/click conflicts) ──
+  character.addEventListener('touchstart', (e) => {
+    touchStartTime = Date.now();
+    touchStartX = e.touches[0].clientX;
+    touchStartY = e.touches[0].clientY;
+    longPressFired = false;
 
-// Swipe
-let swipeStartX = 0;
-character.addEventListener('touchstart', (e) => {
-  swipeStartX = e.touches[0].clientX;
-});
-character.addEventListener('touchend', (e) => {
-  const dx = e.changedTouches[0].clientX - swipeStartX;
-  if (Math.abs(dx) > 50) {
-    character.classList.remove('bounce','spin','shake');
-    void character.offsetWidth;
-    character.classList.add('shake');
-    showDialogue(pick(DIALOGUES.swipe));
-    burstEmojis(e.changedTouches[0].clientX, e.changedTouches[0].clientY, 4);
-  }
-});
+    longPressTimer = setTimeout(() => {
+      longPressFired = true;
+      character.classList.remove('bounce','spin','shake');
+      void character.offsetWidth;
+      character.classList.add('spin');
+      showDialogue(pick(DIALOGUES.longpress));
+      burstEmojis(e.touches[0].clientX, e.touches[0].clientY, 8);
+    }, 600);
+  }, {passive: true});
+
+  character.addEventListener('touchend', (e) => {
+    clearTimeout(longPressTimer);
+    if (longPressFired) return;
+
+    const dx = e.changedTouches[0].clientX - touchStartX;
+    const dy = e.changedTouches[0].clientY - touchStartY;
+    const elapsed = Date.now() - touchStartTime;
+    const absDx = Math.abs(dx);
+    const absDy = Math.abs(dy);
+
+    if (absDx > 40 && absDx > absDy) {
+      // Swipe
+      character.classList.remove('bounce','spin','shake');
+      void character.offsetWidth;
+      character.classList.add('shake');
+      showDialogue(pick(DIALOGUES.swipe));
+      burstEmojis(e.changedTouches[0].clientX, e.changedTouches[0].clientY, 4);
+    } else if (elapsed < 500 && absDx < 10 && absDy < 10) {
+      // Tap
+      handleTap(e.changedTouches[0].clientX, e.changedTouches[0].clientY);
+    }
+  });
+
+  character.addEventListener('touchcancel', () => {
+    clearTimeout(longPressTimer);
+  });
+} else {
+  // ── Desktop: click + pointer long press ──
+  character.addEventListener('click', (e) => {
+    handleTap(e.clientX, e.clientY);
+  });
+
+  character.addEventListener('pointerdown', (e) => {
+    longPressTimer = setTimeout(() => {
+      longPressFired = true;
+      character.classList.remove('bounce','spin','shake');
+      void character.offsetWidth;
+      character.classList.add('spin');
+      showDialogue(pick(DIALOGUES.longpress));
+      burstEmojis(e.clientX, e.clientY, 8);
+    }, 600);
+  });
+  character.addEventListener('pointerup', () => clearTimeout(longPressTimer));
+  character.addEventListener('pointerleave', () => clearTimeout(longPressTimer));
+}
 
 function showDialogue(text) {
   clearTimeout(dialogueTimer);
