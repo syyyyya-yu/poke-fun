@@ -541,15 +541,8 @@ const character = $('#character');
 const dialogue = $('#dialogue');
 const tapCounter = $('#tap-counter');
 let dialogueTimer = null;
-let isMobile = 'ontouchstart' in window;
 
-// Unified touch state
-let touchStartTime = 0;
-let touchStartX = 0;
-let touchStartY = 0;
-let longPressTimer = null;
-let longPressFired = false;
-
+// Shared tap handler
 function handleTap(clientX, clientY) {
   state.tapCount++;
   tapCounter.textContent = '戳了 ' + state.tapCount + ' 下';
@@ -571,13 +564,18 @@ function handleTap(clientX, clientY) {
   }
 }
 
-if (isMobile) {
-  // ── Mobile: touch-only (no pointer/click conflicts) ──
-  character.addEventListener('touchstart', (e) => {
-    touchStartTime = Date.now();
-    touchStartX = e.touches[0].clientX;
-    touchStartY = e.touches[0].clientY;
+// Unified handler: works on both mobile and desktop
+(function initCharacter() {
+  let startX = 0, startY = 0, startTime = 0;
+  let longPressTimer = null;
+  let longPressFired = false;
+  let moved = false;
+
+  function onStart(cx, cy) {
+    startX = cx; startY = cy;
+    startTime = Date.now();
     longPressFired = false;
+    moved = false;
 
     longPressTimer = setTimeout(() => {
       longPressFired = true;
@@ -585,55 +583,76 @@ if (isMobile) {
       void character.offsetWidth;
       character.classList.add('spin');
       showDialogue(pick(DIALOGUES.longpress));
-      burstEmojis(e.touches[0].clientX, e.touches[0].clientY, 8);
+      burstEmojis(cx, cy, 8);
     }, 600);
-  }, {passive: true});
+  }
 
-  character.addEventListener('touchend', (e) => {
+  function onMove(cx, cy) {
+    if (Math.abs(cx - startX) > 10 || Math.abs(cy - startY) > 10) {
+      moved = true;
+    }
+  }
+
+  function onEnd(cx, cy) {
     clearTimeout(longPressTimer);
     if (longPressFired) return;
 
-    const dx = e.changedTouches[0].clientX - touchStartX;
-    const dy = e.changedTouches[0].clientY - touchStartY;
-    const elapsed = Date.now() - touchStartTime;
+    const dx = cx - startX;
+    const dy = cy - startY;
+    const elapsed = Date.now() - startTime;
     const absDx = Math.abs(dx);
     const absDy = Math.abs(dy);
 
-    if (absDx > 40 && absDx > absDy) {
+    if (moved && absDx > 40 && absDx > absDy) {
       // Swipe
       character.classList.remove('bounce','spin','shake');
       void character.offsetWidth;
       character.classList.add('shake');
       showDialogue(pick(DIALOGUES.swipe));
-      burstEmojis(e.changedTouches[0].clientX, e.changedTouches[0].clientY, 4);
-    } else if (elapsed < 500 && absDx < 10 && absDy < 10) {
+      burstEmojis(cx, cy, 4);
+    } else if (elapsed < 500 && absDx < 15 && absDy < 15) {
       // Tap
-      handleTap(e.changedTouches[0].clientX, e.changedTouches[0].clientY);
+      handleTap(cx, cy);
     }
+  }
+
+  // Touch events (mobile)
+  character.addEventListener('touchstart', function(e) {
+    const t = e.touches[0];
+    onStart(t.clientX, t.clientY);
+  }, {passive: true});
+
+  character.addEventListener('touchmove', function(e) {
+    const t = e.touches[0];
+    onMove(t.clientX, t.clientY);
+  }, {passive: true});
+
+  character.addEventListener('touchend', function(e) {
+    const t = e.changedTouches[0];
+    onEnd(t.clientX, t.clientY);
   });
 
-  character.addEventListener('touchcancel', () => {
+  character.addEventListener('touchcancel', function() {
     clearTimeout(longPressTimer);
   });
-} else {
-  // ── Desktop: click + pointer long press ──
-  character.addEventListener('click', (e) => {
-    handleTap(e.clientX, e.clientY);
+
+  // Mouse events (desktop fallback)
+  character.addEventListener('mousedown', function(e) {
+    onStart(e.clientX, e.clientY);
   });
 
-  character.addEventListener('pointerdown', (e) => {
-    longPressTimer = setTimeout(() => {
-      longPressFired = true;
-      character.classList.remove('bounce','spin','shake');
-      void character.offsetWidth;
-      character.classList.add('spin');
-      showDialogue(pick(DIALOGUES.longpress));
-      burstEmojis(e.clientX, e.clientY, 8);
-    }, 600);
+  character.addEventListener('mousemove', function(e) {
+    if (longPressTimer) onMove(e.clientX, e.clientY);
   });
-  character.addEventListener('pointerup', () => clearTimeout(longPressTimer));
-  character.addEventListener('pointerleave', () => clearTimeout(longPressTimer));
-}
+
+  character.addEventListener('mouseup', function(e) {
+    onEnd(e.clientX, e.clientY);
+  });
+
+  character.addEventListener('mouseleave', function() {
+    clearTimeout(longPressTimer);
+  });
+})();
 
 function showDialogue(text) {
   clearTimeout(dialogueTimer);
