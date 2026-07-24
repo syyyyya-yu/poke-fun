@@ -6,21 +6,23 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="戳戳乐">
-<meta name="theme-color" content="#0a0a14">
+<meta name="theme-color" content="#0f0b1e">
 <link rel="manifest" href="manifest.json">
-<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🐱</text></svg>">
-<link rel="apple-touch-icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🐱</text></svg>">
-<title>戳戳乐 · 小互动</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🌙</text></svg>">
+<link rel="apple-touch-icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🌙</text></svg>">
+<title>小睡少 · 戳戳乐</title>
 <style>
   :root {
-    --bg: #0a0a14;
-    --text: #e8e0d5;
-    --accent: #ff6b9d;
-    --accent2: #ffa94d;
-    --accent3: #748ffc;
-    --accent4: #51cf66;
-    --card-bg: rgba(255,255,255,0.03);
-    --card-border: rgba(255,255,255,0.08);
+    --bg: #0f0b1e;
+    --bg2: #1a1230;
+    --text: #e8e0f0;
+    --text-dim: #9888b8;
+    --accent: #c4a0ff;
+    --accent2: #f0c060;
+    --accent3: #e8b4f8;
+    --accent4: #a0d2ff;
+    --card-bg: rgba(180,160,220,0.05);
+    --card-border: rgba(180,160,220,0.1);
   }
 
   * { margin:0; padding:0; box-sizing:border-box; }
@@ -35,6 +37,44 @@
     user-select: none;
     -webkit-user-select: none;
     touch-action: manipulation;
+    position: relative;
+  }
+
+  /* Purple texture overlay */
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    z-index: 0;
+    pointer-events: none;
+    background:
+      /* Grain texture */
+      repeating-conic-gradient(
+        rgba(180,160,220,0.03) 0% 25%,
+        transparent 0% 50%
+      ) 0 0 / 3px 3px,
+      /* Subtle radial glow */
+      radial-gradient(ellipse at 50% 30%, rgba(180,140,240,0.15) 0%, transparent 60%),
+      radial-gradient(ellipse at 20% 80%, rgba(200,170,100,0.08) 0%, transparent 50%),
+      radial-gradient(ellipse at 80% 70%, rgba(160,180,240,0.06) 0%, transparent 40%);
+    opacity: 0.8;
+  }
+
+  /* Subtle diagonal lines for luxury feel */
+  body::after {
+    content: '';
+    position: fixed;
+    inset: 0;
+    z-index: 0;
+    pointer-events: none;
+    background: repeating-linear-gradient(
+      45deg,
+      transparent,
+      transparent 2px,
+      rgba(255,255,255,0.008) 2px,
+      rgba(255,255,255,0.008) 4px
+    );
+  }
   }
 
   #app {
@@ -69,7 +109,7 @@
     font-size: 0.65rem;
     padding: 0.3rem 0.7rem;
     border-radius: 20px;
-    background: rgba(255,107,157,0.15);
+    background: rgba(196,160,255,0.12);
     color: var(--accent);
     letter-spacing: 0.05em;
   }
@@ -91,7 +131,7 @@
     transition: transform 0.15s ease;
     position: relative;
     animation: floatChar 3s ease-in-out infinite;
-    filter: drop-shadow(0 0 30px rgba(255,107,157,0.3));
+    filter: drop-shadow(0 0 30px rgba(180,140,240,0.4));
   }
   #character:active {
     transform: scale(0.85);
@@ -129,8 +169,8 @@
   /* Dialogue popup */
   .dialogue-popup {
     position: absolute;
-    background: rgba(30,30,50,0.95);
-    border: 1px solid rgba(255,255,255,0.15);
+    background: rgba(25,18,45,0.95);
+    border: 1px solid rgba(196,160,255,0.2);
     border-radius: 16px;
     padding: 0.8rem 1.2rem;
     font-size: 0.85rem;
@@ -144,7 +184,7 @@
     letter-spacing: 0.04em;
     line-height: 1.6;
     backdrop-filter: blur(10px);
-    box-shadow: 0 8px 32px rgba(0,0,0,0.4);
+    box-shadow: 0 8px 32px rgba(0,0,0,0.5), 0 0 60px rgba(160,120,220,0.08);
   }
   .dialogue-popup.show {
     opacity: 1;
@@ -159,7 +199,7 @@
     width: 0; height: 0;
     border-left: 8px solid transparent;
     border-right: 8px solid transparent;
-    border-top: 8px solid rgba(30,30,50,0.95);
+    border-top: 8px solid rgba(25,18,45,0.95);
   }
 
   /* ── Emoji Burst ── */
@@ -202,7 +242,7 @@
   .tab-btn:active { background: rgba(255,255,255,0.08); transform: scale(0.95); }
   .tab-btn.active {
     border-color: var(--accent);
-    background: rgba(255,107,157,0.1);
+    background: rgba(196,160,255,0.1);
   }
 
   /* ── Mini Game: Valorant Shoot ── */
@@ -329,8 +369,8 @@
     top: 2rem;
     left: 50%;
     transform: translateX(-50%);
-    background: rgba(255,107,157,0.2);
-    border: 1px solid rgba(255,107,157,0.3);
+    background: rgba(180,140,240,0.2);
+    border: 1px solid rgba(180,140,240,0.3);
     color: var(--accent);
     padding: 0.5rem 1.2rem;
     border-radius: 100px;
@@ -351,7 +391,7 @@
 <div id="app">
   <!-- Top Bar -->
   <div class="top-bar">
-    <span class="title">🕹️ 戳戳乐</span>
+    <span class="title">🌙 小睡少</span>
     <span class="badge" id="tap-counter">戳了 0 下</span>
   </div>
 
@@ -405,7 +445,7 @@
 const canvas = $('#particles-canvas');
 const ctx = canvas.getContext('2d');
 let particles = [];
-const PARTICLE_EMOJIS = ['💕','✨','💫','🌟','💖','🩷','💗','⭐','🌸','🎀'];
+const PARTICLE_EMOJIS = ['🌙','✨','💫','🌟','💜','🪻','🔮','⭐','🌸','💎','🩷','🎀'];
 
 function resizeCanvas() {
   canvas.width = window.innerWidth;
@@ -469,39 +509,39 @@ function sleep(ms) { return new Promise(r => setTimeout(r, ms)); }
 // ═══════════════════════════════════════
 const DIALOGUES = {
   tap: [
-    '哎呀，别戳了！\n……再戳一下嘛 👉👈',
-    '你戳我干嘛！\n去打瓦啊！',
-    '我在呢，一直在呢 🐱',
+    '哎呀，别戳小睡少了！\n……再戳一下嘛 👉👈',
+    '小睡少在此！\n去打瓦啊！',
+    '我在呢，小睡少一直在呢 🌙',
     '哼，你手速这么快\n打瓦的时候怎么没见你这么猛',
-    '靠山来啦！\n……靠山说的不是你，是我 🫣',
-    '好帅呀～\n（不对，这台词不该我说）',
-    '五排吗？五排吗？\n五排吗？五排吗？五排吗？',
-    '你残局一打三那次\n我其实在屏幕这边偷偷鼓掌了',
-    '今天有想我吗？\n不用回答，我知道答案 🙈',
-    '你知道吗，\n抖音上滑到你的视频那天，\n我本来都要划走了。\n还好没有。',
-    '别闹～\n……好吧再闹一会儿',
-    '你是我见过最靠谱的队友\n不开玩笑 🎮',
-    '有些话我不会说，\n但是你戳我的时候，\n我心里是开心的。',
-    '你今天打瓦了吗？\n没有的话……去打！我要看你秀！',
-    '靠山大人，\n今天也要带我飞哦 🛩️',
+    '靠山来啦！\n小睡少说的不是你，是我 🫣',
+    '好帅呀～\n（小睡少：不对，这台词不该我说）',
+    '五排吗？五排吗？\n小睡少想去五排！',
+    '你残局一打三那次\n小睡少在屏幕这边偷偷鼓掌了',
+    '今天有想小睡少吗？\n不用回答，我知道答案 🙈',
+    '你知道吗，\n抖音上滑到你的视频那天，\n小睡少本来都要划走了。\n还好没有。',
+    '别闹～\n……好吧小睡少再闹一会儿',
+    '你是小睡少见过最靠谱的队友\n不开玩笑 🎮',
+    '有些话小睡少不会说，\n但是你戳我的时候，\n我心里是开心的。',
+    '你今天打瓦了吗？\n没有的话……去打！小睡少要看！',
+    '靠山大人，\n今天小睡少也要飞哦 🛩️',
   ],
   longpress: [
-    '……你手不累吗？\n好吧，再让你按一会儿 💕',
-    '能量充能中……\n█████░░░ 70%\n快充满了！别松手！',
-    '叮！你解锁了隐藏对话！\n奖励：一个微笑 😊',
-    '其实我一直在想，\n如果没有抖音上那条视频，\n我们现在会是什么样？\n\n……算了，不想了。\n现在这样就很好。',
-    '偷偷告诉你一个秘密：\n你是我最喜欢的队友。\n不是五排里，是人生里。',
+    '……你手不累吗？\n好吧，小睡少再让你按一会儿 💜',
+    '小睡少能量充能中……\n█████░░░ 70%\n快充满了！别松手！',
+    '叮！小睡少解锁了隐藏对话！\n奖励：一个微笑 😊',
+    '其实小睡少一直在想，\n如果没有抖音上那条视频，\n我们现在会是什么样？\n\n……算了，不想了。\n现在这样就很好。',
+    '偷偷告诉你一个秘密：\n你是小睡少最喜欢的队友。\n不是五排里，是人生里。',
   ],
   swipe: [
-    '哎哎哎别扒拉我！',
+    '哎哎哎别扒拉小睡少！',
     '左左右右？\n你在打格斗游戏吗 🎮',
-    '你划拉我的样子\n让我想起你拉枪的时候\n……挺帅的',
-    '好了好了，我转了一圈了\n头有点晕 😵',
+    '你划拉小睡少的样子\n让我想起你拉枪的时候\n……挺帅的',
+    '好了好了，小睡少转了一圈了\n头有点晕 😵',
   ],
   surprise: [
-    '🎁 恭喜你发现了一个彩蛋！\n\n你知道吗？\n这个游戏里的每一句话，\n都是为你写的。',
-    '💌 今日悄悄话：\n\n有人可以陪你打游戏，\n有人可以陪你聊天，\n但能同时做到这两件事的，\n只有你。',
-    '🌟 幸运签语：\n\n今天会有好事发生。\n（如果还没发生，那就是还没过完今天）',
+    '🎁 恭喜你发现了一个彩蛋！\n\n你知道吗？\n这个小游戏里的每一句话，\n都是为小睡少写的。',
+    '💌 今日悄悄话：\n\n有人可以陪小睡少打游戏，\n有人可以陪小睡少聊天，\n但能同时做到这两件事的，\n只有你。',
+    '🌟 幸运签语：\n\n小睡少说今天会有好事发生。\n（如果还没发生，那就是还没过完今天）',
   ],
 };
 
@@ -681,7 +721,7 @@ window.addEventListener('resize', () => {
 // ═══════════════════════════════════════
 //  EMOJI BURST
 // ═══════════════════════════════════════
-const BURST_EMOJIS = ['💕','❤️','✨','💫','🌟','💖','🩷','🎀','💝','🔥','⚡','🎯','🏆','💎','🌸'];
+const BURST_EMOJIS = ['💜','🌙','✨','💫','🌟','💖','🩷','🎀','💝','🔮','⚡','🎯','🏆','💎','🪻','🌸'];
 
 function burstEmojis(x, y, count) {
   for (let i = 0; i < count; i++) {
@@ -770,16 +810,16 @@ function spawnShootTarget() {
   target.style.left = rand(40, window.innerWidth - 100) + 'px';
   target.style.top = rand(100, window.innerHeight - 200) + 'px';
   target.style.background = pick([
-    'rgba(255,107,157,0.2)',
-    'rgba(116,143,252,0.2)',
-    'rgba(81,207,102,0.2)',
-    'rgba(255,169,77,0.2)',
+    'rgba(196,160,255,0.15)',
+    'rgba(180,140,240,0.15)',
+    'rgba(160,200,240,0.15)',
+    'rgba(240,192,96,0.15)',
   ]);
   target.style.border = '2px solid ' + pick([
-    'rgba(255,107,157,0.5)',
-    'rgba(116,143,252,0.5)',
-    'rgba(81,207,102,0.5)',
-    'rgba(255,169,77,0.5)',
+    'rgba(196,160,255,0.5)',
+    'rgba(180,140,240,0.5)',
+    'rgba(160,200,240,0.5)',
+    'rgba(240,192,96,0.5)',
   ]);
 
   let hit = false;
@@ -814,11 +854,11 @@ function endShootGame() {
 
   // Show result toast
   const messages = [
-    '🎯 打中了 ' + shootScore + ' 个！枪法不错！',
-    '⚡ 反应很快嘛，打了 ' + shootScore + ' 个',
-    '🔥 ' + shootScore + ' 个！你就是靠山本山！',
+    '🎯 打中了 ' + shootScore + ' 个！小睡少说枪法不错！',
+    '⚡ 反应很快嘛，小睡少看到你打了 ' + shootScore + ' 个',
+    '🔥 ' + shootScore + ' 个！小睡少认证：靠山本山！',
   ];
-  showToast(pick(messages) + '\n' + (shootScore >= 10 ? '她说：好帅呀～～' : '她说：再来一局？'));
+  showToast(pick(messages) + '\n' + (shootScore >= 10 ? '小睡少：好帅呀～～' : '小睡少：再来一局？'));
 
   state.tapCount += shootScore;
   tapCounter.textContent = '戳了 ' + state.tapCount + ' 下';
